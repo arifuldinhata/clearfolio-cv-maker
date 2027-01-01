@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>Clearfolio — Free CV Maker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2735;
+      --muted: #647184;
+      --line: #e4e8ee;
+      --paper: #fff;
+      --canvas: #f5f6f8;
+      --blue: #315ee8;
+      --blue-dark: #244bc4;
+      --soft-blue: #eef2ff;
+      --green: #23845d;
+      --shadow: 0 12px 35px rgba(20, 33, 54, .08);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      height: 72px;
+      padding: 0 clamp(20px, 5vw, 72px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+      background: var(--blue); color: white; font-size: 19px; font-weight: 700;
+    }
+    .privacy-note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+    .privacy-note svg { color: var(--green); }
+    .intro { max-width: 1280px; margin: auto; padding: 34px 28px 25px; }
+    .eyebrow { color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+    h1 { margin: 7px 0 5px; font-size: clamp(26px, 3vw, 34px); letter-spacing: -1.2px; line-height: 1.2; }
+    .intro p { margin: 0; color: var(--muted); }
+    main { max-width: 1280px; margin: auto; padding: 0 28px 48px; }
+    .workspace { display: grid; grid-template-columns: minmax(340px, .92fr) minmax(440px, 1.08fr); align-items: start; gap: 24px; }
+    .panel, .preview-panel { min-width: 0; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); box-shadow: var(--shadow); }
+    .panel-heading { display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 24px 18px; border-bottom: 1px solid var(--line); }
+    .panel-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+    .panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .step { padding: 5px 9px; border-radius: 20px; background: var(--soft-blue); color: var(--blue); font-size: 11px; font-weight: 750; white-space: nowrap; }
+    form { padding: 0 24px 24px; }
+    .form-section { padding: 21px 0; border-bottom: 1px solid var(--line); }
+    .form-section:last-of-type { border-bottom: 0; }
+    .section-title { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; font-size: 14px; font-weight: 750; }
+    .section-icon { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; background: var(--soft-blue); color: var(--blue); font-size: 14px; }
+    .photo-upload {
+      display: flex; align-items: center; gap: 14px; padding: 13px; border: 1px dashed #cbd4e2;
+      border-radius: 11px; background: #fbfcfe;
+    }
+    .photo-thumb { width: 54px; height: 65px; display: grid; place-items: center; overflow: hidden; border-radius: 6px; background: #edf1f8; color: #8290a4; }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-upload strong { display: block; font-size: 13px; }
+    .photo-upload small { display: block; color: var(--muted); font-size: 11px; }
+    .upload-button { display: inline-block; margin-top: 5px; color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .upload-button:hover { text-decoration: underline; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 12px; }
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    label { display: block; margin: 0 0 6px; color: #394658; font-size: 12px; font-weight: 650; }
+    .optional { color: #8b96a5; font-weight: 450; }
+    input, textarea {
+      width: 100%; min-height: 42px; padding: 10px 11px; border: 1px solid #dce2ea; border-radius: 8px;
+      outline: none; background: #fff; color: var(--ink); font-size: 13px; transition: border-color .15s, box-shadow .15s;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    input:focus, textarea:focus { border-color: #7d96f0; box-shadow: 0 0 0 3px rgba(49, 94, 232, .1); }
+    input::placeholder, textarea::placeholder { color: #a0a9b5; }
+    .entry-card { position: relative; margin-bottom: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: #fcfdff; }
+    .entry-card:last-child { margin-bottom: 0; }
+    .entry-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .entry-label { color: #536176; font-size: 11px; font-weight: 750; letter-spacing: .3px; text-transform: uppercase; }
+    .remove-button { padding: 2px 6px; border: 0; background: transparent; color: #9a5360; font-size: 12px; }
+    .remove-button:hover { color: #bb263d; }
+    .add-button { display: inline-flex; align-items: center; gap: 6px; margin-top: 11px; padding: 7px 10px; border: 1px solid #dbe3f8; border-radius: 7px; background: #f7f8ff; color: var(--blue); font-size: 12px; font-weight: 700; }
+    .add-button:hover { background: var(--soft-blue); }
+    .form-actions { padding-top: 20px; }
+    .primary-button {
+      width: 100%; min-height: 48px; border: 0; border-radius: 9px; background: var(--blue); color: white;
+      font-size: 14px; font-weight: 750; box-shadow: 0 5px 12px rgba(49, 94, 232, .18);
+    }
+    .primary-button:hover { background: var(--blue-dark); }
+    .form-footnote { margin: 10px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
+    .preview-panel { position: sticky; top: 18px; overflow: hidden; }
+    .preview-heading { min-height: 68px; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+    .preview-heading h2 { margin: 0; font-size: 14px; }
+    .preview-heading p { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+    .download-button { display: none; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid #dce2ea; border-radius: 8px; background: white; color: #344154; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .download-button:hover { border-color: #b7c5e8; color: var(--blue); }
+    .preview-panel.ready .download-button { display: inline-flex; }
+    .preview-stage { min-height: 640px; padding: 26px; display: grid; place-items: start center; background: #eff1f5; }
+    .empty-state { width: 100%; min-height: 570px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; }
+    .empty-icon { width: 63px; height: 76px; margin-bottom: 18px; display: grid; place-items: center; border: 1px solid #d9e0eb; border-radius: 8px; background: white; color: #8d9bb0; box-shadow: 0 8px 18px rgba(31, 48, 73, .06); }
+    .empty-state strong { color: #465367; font-size: 14px; }
+    .empty-state p { max-width: 250px; margin: 5px 0 0; font-size: 12px; }
+    .cv-document { width: 100%; max-width: 640px; min-height: 780px; padding: 42px 44px; background: white; color: #202b3b; box-shadow: 0 8px 25px rgba(27, 38, 57, .12); font-family: Arial, Helvetica, sans-serif; }
+    .cv-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding-bottom: 23px; border-bottom: 2px solid #315ee8; }
+    .cv-name { margin: 3px 0 7px; color: #192638; font-size: 29px; font-weight: 750; letter-spacing: -1px; line-height: 1.1; overflow-wrap: anywhere; }
+    .cv-role { color: #526177; font-size: 12px; }
+    .cv-contact { display: flex; flex-wrap: wrap; gap: 7px 15px; margin-top: 15px; color: #536177; font-size: 10px; }
+    .cv-photo { flex: 0 0 92px; width: 92px; height: 116px; display: grid; place-items: center; overflow: hidden; border: 1px solid #e4e8ef; border-radius: 4px; background: #f0f3f8; color: #8290a4; font-size: 22px; font-weight: 700; }
+    .cv-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .cv-section { margin-top: 23px; }
+    .cv-section h3 { margin: 0 0 12px; color: #315ee8; font-size: 11px; font-weight: 750; letter-spacing: 1.15px; text-transform: uppercase; }
+    .cv-section p { margin: 0; color: #465368; font-size: 11px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+    .cv-item { margin-bottom: 13px; }
+    .cv-item:last-child { margin-bottom: 0; }
+    .cv-item-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .cv-item strong { color: #263449; font-size: 12px; }
+    .cv-date { color: #778398; font-size: 10px; white-space: nowrap; }
+    .cv-subtitle { margin-top: 2px !important; color: #627087 !important; font-size: 10px !important; }
+    .cv-detail { margin-top: 5px !important; }
+    .skill-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .skill-chip { padding: 5px 9px; border-radius: 4px; background: #f0f3fa; color: #40516b; font-size: 10px; }
+    .cv-footer { margin-top: 35px; padding-top: 10px; border-top: 1px solid #e7eaf0; color: #9aa3b0; font-size: 8px; text-align: center; letter-spacing: .4px; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 4; padding: 11px 15px; border-radius: 8px; background: #1e2b3d; color: white; font-size: 13px; box-shadow: 0 6px 20px #0002; }
+    .toast[hidden] { display: none; }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: minmax(300px, .95fr) minmax(330px, 1.05fr); gap: 16px; }
+      .cv-document { padding: 32px 28px; }
+      .preview-stage { padding: 18px; }
+    }
+    @media (max-width: 700px) {
+      .topbar { height: 62px; padding: 0 18px; }
+      .privacy-note { font-size: 11px; }
+      .intro { padding: 27px 18px 20px; }
+      main { padding: 0 14px 30px; }
+      .workspace { grid-template-columns: 1fr; }
+      .panel { order: 1; }
+      .preview-panel { position: static; order: 2; }
+      .preview-stage { min-height: 400px; padding: 14px; }
+      .empty-state { min-height: 360px; }
+      .cv-document { min-height: 0; padding: 30px 24px; }
+    }
+    @media (max-width: 420px) {
+      .privacy-note span { display: none; }
+      .panel-heading { padding: 18px; }
+      form { padding: 0 18px 20px; }
+      .grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .cv-document { padding: 25px 19px; }
+      .cv-name { font-size: 24px; }
+      .cv-photo { flex-basis: 76px; width: 76px; height: 98px; }
+    }
+    @media print {
+      @page { size: A4; margin: 12mm; }
+      body { background: white; }
+      .topbar, .intro, .panel, .preview-heading, .empty-state { display: none !important; }
+      main { max-width: none; margin: 0; padding: 0; }
+      .workspace { display: block; }
+      .preview-panel { position: static; overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
+      .preview-stage { display: block; min-height: 0; padding: 0; background: white; }
+      .cv-document { width: 100%; max-width: none; min-height: 0; padding: 0; box-shadow: none; }
+      .cv-section, .cv-item { break-inside: avoid; }
+      .cv-header { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">C</span><span>Clearfolio</span></div>
+    <div class="privacy-note">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 19 6v5c0 4.7-3 8-7 10-4-2-7-5.3-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.8"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Your details stay on this device</span>
+    </div>
+  </header>
+  <section class="intro">
+    <div class="eyebrow">Free CV builder</div>
+    <h1>Make your next move count.</h1>
+    <p>Fill in your details and get a polished CV, ready to print or save as a PDF.</p>
+  </section>
+  <main>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="form-title">
+        <div class="panel-heading">
+          <div><h2 id="form-title">Your information</h2><p>Only your full name is required.</p></div>
+          <span class="step">NO ACCOUNT NEEDED</span>
+        </div>
+        <form id="cv-form">
+          <section class="form-section" aria-labelledby="photo-title">
+            <h3 class="section-title" id="photo-title"><span class="section-icon" aria-hidden="true">▧</span>Profile photo <span class="optional">(optional)</span></h3>
+            <div class="photo-upload">
+              <div class="photo-thumb" id="photo-thumb" aria-hidden="true">＋</div>
+              <div>
+                <strong>Add a passport-style photo</strong>
+                <small>JPG, PNG or WebP · stored only in your browser</small>
+                <label class="upload-button" for="photo-input">Choose photo</label>
+                <input class="file-input" id="photo-input" type="file" accept="image/jpeg,image/png,image/webp">
+              </div>
+            </div>
+          </section>
+          <section class="form-section" aria-labelledby="personal-title">
+            <h3 class="section-title" id="personal-title"><span class="section-icon" aria-hidden="true">✦</span>Personal information</h3>
+            <div class="grid">
+              <div class="field full"><label for="full-name">Full name <span aria-hidden="true">*</span></label><input id="full-name" name="fullName" autocomplete="name" placeholder="e.g. Alex Morgan" required maxlength="100"></div>
+              <div class="field"><label for="dob">Date of birth <span class="optional">(optional)</span></label><input id="dob" name="dob" type="date"></div>
+              <div class="field"><label for="phone">Phone number <span class="optional">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+1 555 000 0000" maxlength="40"></div>
+              <div class="field full"><label for="email">Email address <span class="optional">(optional)</span></label><input id="email" name="email" type="email" autocomplete="email" placeholder="alex@example.com" maxlength="120"></div>
+            </div>
+          </section>
+          <section class="form-section" aria-labelledby="education-title">
+            <h3 class="section-title" id="education-title"><span class="section-icon" aria-hidden="true">▤</span>Education <span class="optional">(optional)</span></h3>
+            <div id="education-list"></div>
+            <button type="button" class="add-button" data-add="education">＋ Add education</button>
+          </section>
+          <section class="form-section" aria-labelledby="address-title">
+            <h3 class="section-title" id="address-title"><span class="section-icon" aria-hidden="true">⌖</span>Address <span class="optional">(optional)</span></h3>
+            <div class="field"><label for="address">Address</label><textarea id="address" name="address" autocomplete="street-address" placeholder="City, region, country"></textarea></div>
+          </section>
+          <section class="form-section" aria-labelledby="experience-title">
+            <h3 class="section-title" id="experience-title"><span class="section-icon" aria-hidden="true">▣</span>Work experience <span class="optional">(optional)</span></h3>
+            <div id="experience-list"></div>
+            <button type="button" class="add-button" data-add="experience">＋ Add experience</button>
+          </section>
+          <section class="form-section" aria-labelledby="skills-title">
+            <h3 class="section-title" id="skills-title"><span class="section-icon" aria-hidden="true">◇</span>Skills <span class="optional">(optional)</span></h3>
+            <div class="field"><label for="skills">Professional skills</label><input id="skills" name="skills" placeholder="e.g. Project management, Figma, Research"><small style="display:block;margin-top:5px;color:#8190a3;font-size:11px">Separate each skill with a comma.</small></div>
+          </section>
+          <section class="form-section" aria-labelledby="additional-title">
+            <h3 class="section-title" id="additional-title"><span class="section-icon" aria-hidden="true">＋</span>Additional information <span class="optional">(optional)</span></h3>
+            <div class="field"><label for="additional">Languages, certifications, interests, or anything else</label><textarea id="additional" name="additional" placeholder="Add any other details you'd like to include"></textarea></div>
+          </section>
+          <div class="form-actions">
+            <button class="primary-button" type="submit">Create my CV <span aria-hidden="true">→</span></button>
+            <p class="form-footnote">Your information never leaves this device.</p>
+          </div>
+        </form>
+      </section>
+      <section class="preview-panel" id="preview-panel" aria-labelledby="preview-title">
+        <div class="preview-heading">
+          <div><h2 id="preview-title">Your CV preview</h2><p id="preview-hint">Your finished CV will appear here</p></div>
+          <button type="button" class="download-button" id="download-button" aria-label="Save or download your CV as a PDF">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Save as PDF
+          </button>
+        </div>
+        <div class="preview-stage">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon" aria-hidden="true"><svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M4 1h13l7 7v22H4V1Z" stroke="currentColor" stroke-width="1.5"/><path d="M17 1v8h7M8 15h12M8 20h12M8 25h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+            <strong>Your professional CV, right here</strong>
+            <p>Complete the form and select “Create my CV” to see your document.</p>
+          </div>
+          <article class="cv-document" id="cv-document" aria-label="Generated curriculum vitae" hidden></article>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script>
+    (() => {
+      const form = document.getElementById('cv-form');
+      const educationList = document.getElementById('education-list');
+      const experienceList = document.getElementById('experience-list');
+      const photoInput = document.getElementById('photo-input');
+      const photoThumb = document.getElementById('photo-thumb');
+      const documentView = document.getElementById('cv-document');
+      const previewPanel = document.getElementById('preview-panel');
+      const toast = document.getElementById('toast');
+      let photoData = '';
+
+      const field = (label, key, placeholder = '', type = 'text') =>
+        `<div class="field"><label>${label}</label><input type="${type}" data-key="${key}" aria-label="${label}" placeholder="${placeholder}" maxlength="160"></div>`;
+      const textarea = (label, key, placeholder = '') =>
+        `<div class="field full"><label>${label}</label><textarea data-key="${key}" aria-label="${label}" placeholder="${placeholder}" maxlength="2000"></textarea></div>`;
+
+      function addEntry(kind) {
+        const isEducation = kind === 'education';
+        const list = isEducation ? educationList : experienceList;
+        const card = document.createElement('div');
+        card.className = 'entry-card';
+        card.innerHTML = `<div class="entry-top"><span class="entry-label">${isEducation ? 'Education entry' : 'Experience entry'}</span><button type="button" class="remove-button" aria-label="Remove ${isEducation ? 'education' : 'experience'} entry">Remove</button></div><div class="grid">${isEducation
+          ? field('Degree / qualification', 'degree', 'e.g. BSc Computer Science') + field('Institution', 'institution', 'e.g. State University') + field('Year of completion', 'year', 'e.g. 2022') + textarea('Other education details', 'details', 'Honors, coursework, or achievements')
+          : field('Job title', 'title', 'e.g. Product Designer') + field('Company', 'company', 'e.g. Northstar Studio') + field('Employment period', 'period', 'e.g. 2021 – 2024') + textarea('Responsibilities and achievements', 'responsibilities', 'Describe your impact and key responsibilities')}</div>`;
+        card.querySelector('.remove-button').addEventListener('click', () => card.remove());
+        list.append(card);
+      }
+
+      document.querySelectorAll('[data-add]').forEach(button => {
+        button.addEventListener('click', () => addEntry(button.dataset.add));
+      });
+
+      photoInput.addEventListener('change', () => {
+        const file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          photoInput.value = '';
+          showToast('Choose a JPG, PNG, or WebP image.');
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          photoInput.value = '';
+          showToast('Please choose an image smaller than 5 MB.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.addEventListener('load', () => {
+          if (typeof reader.result !== 'string') {
+            showToast('That photo could not be loaded. Please try another.');
+            return;
+          }
+          photoData = reader.result;
+          photoThumb.replaceChildren();
+          const image = document.createElement('img');
+          image.src = photoData;
+          image.alt = '';
+          photoThumb.append(image);
+        });
+        reader.addEventListener('error', () => showToast('That photo could not be loaded. Please try another.'));
+        reader.readAsDataURL(file);
+      });
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+      }
+      function value(id) {
+        return document.getElementById(id).value.trim();
+      }
+      function optionalSection(title, content) {
+        return content ? `<section class="cv-section"><h3>${title}</h3>${content}</section>` : '';
+      }
+      function entriesFor(list) {
+        return Array.from(list.querySelectorAll('.entry-card')).map(card => {
+          const item = {};
+          card.querySelectorAll('[data-key]').forEach(input => { item[input.dataset.key] = input.value.trim(); });
+          return item;
+        });
+      }
+      function makeEducation(items) {
+        const filled = items.filter(item => Object.values(item).some(Boolean));
+        if (!filled.length) return '';
+        return optionalSection('Education', filled.map(item => {
+          const title = item.degree || item.institution || 'Education';
+          const institution = item.degree && item.institution ? item.institution : '';
+          const detail = item.details ? `<p class="cv-detail">${escapeHtml(item.details)}</p>` : '';
+          return `<div class="cv-item"><div class="cv-item-head"><strong>${escapeHtml(title)}</strong>${item.year ? `<span class="cv-date">${escapeHtml(item.year)}</span>` : ''}</div>${institution ? `<p class="cv-subtitle">${escapeHtml(institution)}</p>` : ''}${detail}</div>`;
+        }).join(''));
+      }
+      function makeExperience(items) {
+        const filled = items.filter(item => Object.values(item).some(Boolean));
+        if (!filled.length) return '';
+        return optionalSection('Experience', filled.map(item => {
+          const title = item.title || item.company || 'Experience';
+          const company = item.title && item.company ? item.company : '';
+          return `<div class="cv-item"><div class="cv-item-head"><strong>${escapeHtml(title)}</strong>${item.period ? `<span class="cv-date">${escapeHtml(item.period)}</span>` : ''}</div>${company ? `<p class="cv-subtitle">${escapeHtml(company)}</p>` : ''}${item.responsibilities ? `<p class="cv-detail">${escapeHtml(item.responsibilities)}</p>` : ''}</div>`;
+        }).join(''));
+      }
+
+      function createCv() {
+        const name = value('full-name');
+        const contacts = [value('email'), value('phone'), value('dob') ? `Born ${new Date(`${value('dob')}T00:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}` : ''].filter(Boolean);
+        const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+        const photo = photoData
+          ? `<img src="${photoData}" alt="Profile photo">`
+          : `<span aria-hidden="true">${escapeHtml(initials)}</span>`;
+        const skills = value('skills').split(',').map(skill => skill.trim()).filter(Boolean);
+        const skillContent = skills.length ? `<div class="skill-list">${skills.map(skill => `<span class="skill-chip">${escapeHtml(skill)}</span>`).join('')}</div>` : '';
+        documentView.innerHTML = `
+          <header class="cv-header">
+            <div><div class="eyebrow">Curriculum vitae</div><h2 class="cv-name">${escapeHtml(name)}</h2>
+            ${value('address') ? `<p class="cv-role">${escapeHtml(value('address'))}</p>` : ''}
+            ${contacts.length ? `<div class="cv-contact">${contacts.map(item => `<span>${escapeHtml(item)}</span>`).join('')}</div>` : ''}</div>
+            <div class="cv-photo">${photo}</div>
+          </header>
+          ${makeExperience(entriesFor(experienceList))}
+          ${makeEducation(entriesFor(educationList))}
+          ${optionalSection('Skills', skillContent)}
+          ${optionalSection('Additional information', value('additional') ? `<p>${escapeHtml(value('additional'))}</p>` : '')}
+          <footer class="cv-footer">CLEARFOLIO · CREATED PRIVATELY ON YOUR DEVICE</footer>`;
+        documentView.hidden = false;
+        document.getElementById('empty-state').hidden = true;
+        previewPanel.classList.add('ready');
+        document.getElementById('preview-hint').textContent = 'Ready to print or save as a PDF';
+        documentView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.hidden = false;
+        window.setTimeout(() => { toast.hidden = true; }, 3200);
+      }
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        createCv();
+      });
+      document.getElementById('download-button').addEventListener('click', () => window.print());
+    })();
+  </script>
+</body>
+</html>
